@@ -1,0 +1,84 @@
+<%- include('partials/header') %>
+
+<main class="container">
+    <div style="max-width: 800px; margin: 2rem auto;">
+        <div class="card">
+            <h2 class="text-center mb-3">Setup Tournament</h2>
+            
+            <% if (typeof query !== 'undefined' && query.error) { %>
+                <div style="background: #dc3545; color: white; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                    <%= query.error %>
+                </div>
+            <% } %>
+            
+            <form action="/draft" method="POST">
+                <div class="mb-3">
+                    <h3 class="mb-2">Players (4 required)</h3>
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="player1">Player 1</label>
+                            <input type="text" class="form-input" id="player1" name="players" placeholder="Enter player name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="player2">Player 2</label>
+                            <input type="text" class="form-input" id="player2" name="players" placeholder="Enter player name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="player3">Player 3</label>
+                            <input type="text" class="form-input" id="player3" name="players" placeholder="Enter player name" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="player4">Player 4</label>
+                            <input type="text" class="form-input" id="player4" name="players" placeholder="Enter player name" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <h3 class="mb-2">Club Teams (minimum 4, recommended 8)</h3>
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="team1">Team 1</label>
+                            <input type="text" class="form-input" id="team1" name="teams" value="Real Madrid" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="team2">Team 2</label>
+                            <input type="text" class="form-input" id="team2" name="teams" value="Barcelona" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="team3">Team 3</label>
+                            <input type="text" class="form-input" id="team3" name="teams" value="Atletico Madrid" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="team4">Team 4</label>
+                            <input type="text" class="form-input" id="team4" name="teams" value="Arsenal" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="team5">Team 5</label>
+                            <input type="text" class="form-input" id="team5" name="teams" value="Liverpool" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="team6">Team 6</label>
+                            <input type="text" class="form-input" id="team6" name="teams" value="Manchester City" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="team7">Team 7</label>
+                            <input type="text" class="form-input" id="team7" name="teams" value="Bayern Munich" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="team8">Team 8</label>
+                            <input type="text" class="form-input" id="team8" name="teams" value="PSG" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button type="submit" class="btn">🎯 Launch Draft</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,332 @@
+<%- include('partials/header') %>
+
+<main class="container">
+    <div class="tournament-layout">
+        <div class="fixtures-section">
+            <h2>🏟️ Fixtures</h2>
+            <div id="fixtures-list">
+                <% fixtures.forEach((fixture) => { %>
+                    <div class="fixture" data-fixture-id="<%= fixture.id %>">
+                        <div class="fixture-teams">
+                            <div class="fixture-team">
+                                <img class="fixture-logo" src="<%= fixture.teamALogo %>" alt="<%= fixture.teamA %>" onerror="this.src='/logos/default.png'">
+                                <span><%= fixture.teamA %></span>
+                            </div>
+                            <span class="fixture-vs">vs</span>
+                            <div class="fixture-team">
+                                <img class="fixture-logo" src="<%= fixture.teamBLogo %>" alt="<%= fixture.teamB %>" onerror="this.src='/logos/default.png'">
+                                <span><%= fixture.teamB %></span>
+                            </div>
+                        </div>
+                        
+                        <% if (fixture.completed) { %>
+                            <div class="fixture-score">
+                                <%= fixture.scoreA %> - <%= fixture.scoreB %>
+                                <% if (fixture.penalties) { %>
+                                    <small>(<%= fixture.penaltyA %>-<%= fixture.penaltyB %> Pens)</small>
+                                <% } %>
+                            </div>
+                        <% } else { %>
+                            <div class="fixture-actions">
+                                <button class="btn" onclick="openResultModal('<%= fixture.id %>', '<%= fixture.teamA %>', '<%= fixture.teamB %>')">
+                                    Log Result
+                                </button>
+                            </div>
+                        <% } %>
+                    </div>
+                <% }); %>
+            </div>
+        </div>
+
+        <div class="table-section">
+            <h2>📊 Points Table</h2>
+            <div id="points-table-container">
+                <table class="points-table">
+                    <thead>
+                        <tr>
+                            <th>Team</th>
+                            <th>P</th>
+                            <th>W</th>
+                            <th>D</th>
+                            <th>L</th>
+                            <th>GF</th>
+                            <th>GA</th>
+                            <th>GD</th>
+                            <th>Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody id="points-table-body">
+                        <% pointsTable.forEach((row) => { %>
+                            <tr>
+                                <td>
+                                    <div class="table-team">
+                                        <img class="table-logo" src="/logos/<%= row.team.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') %>.png" 
+                                             alt="<%= row.team %>" onerror="this.src='/logos/default.png'">
+                                        <span><%= row.player %></span>
+                                    </div>
+                                </td>
+                                <td><%= row.played %></td>
+                                <td><%= row.won %></td>
+                                <td><%= row.drawn %></td>
+                                <td><%= row.lost %></td>
+                                <td><%= row.goalsFor %></td>
+                                <td><%= row.goalsAgainst %></td>
+                                <td><%= row.goalDifference %></td>
+                                <td class="text-success"><strong><%= row.points %></strong></td>
+                            </tr>
+                        <% }); %>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="mt-3">
+                <h3 class="mb-2">👥 Team Assignments</h3>
+                <div class="assignments-grid">
+                    <% Object.entries(assignments).forEach(([player, team]) => { %>
+                        <div class="assignment-card">
+                            <img class="assignment-logo" src="/logos/<%= team.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') %>.png" 
+                                 alt="<%= team %>" onerror="this.src='/logos/default.png'">
+                            <div class="assignment-info">
+                                <div class="player-name"><%= player %></div>
+                                <div class="team-name"><%= team %></div>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Result Modal -->
+<div id="resultModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Log Match Result</h3>
+            <p id="modal-fixture-text"></p>
+        </div>
+        <div class="modal-body">
+            <form id="resultForm">
+                <input type="hidden" id="fixtureId" name="fixtureId">
+                
+                <div class="score-inputs">
+                    <div class="form-group">
+                        <label class="form-label" id="teamALabel">Team A</label>
+                        <input type="number" class="form-input score-input" id="scoreA" name="scoreA" min="0" max="20" required>
+                    </div>
+                    <div class="fixture-vs">-</div>
+                    <div class="form-group">
+                        <label class="form-label" id="teamBLabel">Team B</label>
+                        <input type="number" class="form-input score-input" id="scoreB" name="scoreB" min="0" max="20" required>
+                    </div>
+                </div>
+
+                <div class="penalties-checkbox">
+                    <label>
+                        <input type="checkbox" id="penalties" name="penalties" onchange="togglePenaltyInputs()">
+                        <span>Decided by penalties</span>
+                    </label>
+                    <small class="text-secondary">If checked: Winner gets 2 points, loser gets 1 point</small>
+                </div>
+
+                <div id="penalty-inputs" class="hidden mt-2">
+                    <label class="form-label">Penalty Shootout Scores</label>
+                    <div class="score-inputs">
+                        <div class="form-group">
+                            <input type="number" class="form-input score-input" id="penaltyA" name="penaltyA" min="0" max="20" placeholder="0">
+                        </div>
+                        <div class="fixture-vs">-</div>
+                        <div class="form-group">
+                            <input type="number" class="form-input score-input" id="penaltyB" name="penaltyB" min="0" max="20" placeholder="0">
+                        </div>
+                    </div>
+                    <small class="text-secondary">Enter penalty shootout scores (must be different)</small>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeResultModal()">Cancel</button>
+            <button type="button" class="btn" onclick="submitResult()">Save Result</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const socket = io();
+
+// Socket event listeners
+socket.on('tableUpdated', (data) => {
+    updatePointsTable(data.pointsTable);
+    updateFixture(data.fixture);
+});
+
+function openResultModal(fixtureId, teamA, teamB) {
+    document.getElementById('fixtureId').value = fixtureId;
+    document.getElementById('teamALabel').textContent = teamA;
+    document.getElementById('teamBLabel').textContent = teamB;
+    document.getElementById('modal-fixture-text').textContent = `${teamA} vs ${teamB}`;
+    
+    // Reset form
+    document.getElementById('resultForm').reset();
+    document.getElementById('fixtureId').value = fixtureId;
+    
+    // Hide penalty inputs by default
+    document.getElementById('penalty-inputs').classList.add('hidden');
+    document.getElementById('penaltyA').required = false;
+    document.getElementById('penaltyB').required = false;
+    
+    document.getElementById('resultModal').classList.add('show');
+}
+
+function closeResultModal() {
+    document.getElementById('resultModal').classList.remove('show');
+}
+
+function togglePenaltyInputs() {
+    const penaltyCheckbox = document.getElementById('penalties');
+    const penaltyInputs = document.getElementById('penalty-inputs');
+    
+    if (penaltyCheckbox.checked) {
+        penaltyInputs.classList.remove('hidden');
+        // Make penalty inputs required
+        document.getElementById('penaltyA').required = true;
+        document.getElementById('penaltyB').required = true;
+    } else {
+        penaltyInputs.classList.add('hidden');
+        // Remove required attribute and clear values
+        document.getElementById('penaltyA').required = false;
+        document.getElementById('penaltyB').required = false;
+        document.getElementById('penaltyA').value = '';
+        document.getElementById('penaltyB').value = '';
+    }
+}
+
+async function submitResult() {
+    const form = document.getElementById('resultForm');
+    const formData = new FormData(form);
+    
+    const scoreA = parseInt(formData.get('scoreA'));
+    const scoreB = parseInt(formData.get('scoreB'));
+    const penalties = formData.get('penalties') === 'on';
+    
+    if (isNaN(scoreA) || isNaN(scoreB) || scoreA < 0 || scoreB < 0) {
+        alert('Please enter valid scores');
+        return;
+    }
+
+    // Validate penalty logic
+    if (penalties) {
+        const penaltyA = parseInt(formData.get('penaltyA'));
+        const penaltyB = parseInt(formData.get('penaltyB'));
+        
+        if (isNaN(penaltyA) || isNaN(penaltyB) || penaltyA < 0 || penaltyB < 0) {
+            alert('Please enter valid penalty scores');
+            return;
+        }
+        
+        if (scoreA !== scoreB) {
+            alert('Regular time scores must be equal for penalty shootout');
+            return;
+        }
+        
+        if (penaltyA === penaltyB) {
+            alert('Penalty scores must be different (someone must win)');
+            return;
+        }
+    }
+
+    try {
+        const response = await fetch('/log-result', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                fixtureId: formData.get('fixtureId'),
+                scoreA: scoreA,
+                scoreB: scoreB,
+                penalties: penalties,
+                penaltyA: penalties ? parseInt(formData.get('penaltyA')) : null,
+                penaltyB: penalties ? parseInt(formData.get('penaltyB')) : null
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.json();
+        
+        if (result.success) {
+            closeResultModal();
+        } else {
+            alert('Error logging result: ' + (result.error || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Error submitting result:', error);
+        alert('Error submitting result: ' + error.message);
+    }
+}
+
+function updatePointsTable(pointsTable) {
+    const tbody = document.getElementById('points-table-body');
+    tbody.innerHTML = '';
+    
+    pointsTable.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>
+                <div class="table-team">
+                    <img class="table-logo" src="/logos/${row.team.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}.png" 
+                         alt="${row.team}" onerror="this.src='/logos/default.png'">
+                    <span>${row.player}</span>
+                </div>
+            </td>
+            <td>${row.played}</td>
+            <td>${row.won}</td>
+            <td>${row.drawn}</td>
+            <td>${row.lost}</td>
+            <td>${row.goalsFor}</td>
+            <td>${row.goalsAgainst}</td>
+            <td>${row.goalDifference}</td>
+            <td class="text-success"><strong>${row.points}</strong></td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function updateFixture(fixture) {
+    const fixtureDiv = document.querySelector(`[data-fixture-id="${fixture.id}"]`);
+    if (fixtureDiv) {
+        // Update the fixture to show completed state
+        const actionsDiv = fixtureDiv.querySelector('.fixture-actions');
+        if (actionsDiv) {
+            const scoreDiv = document.createElement('div');
+            scoreDiv.className = 'fixture-score';
+            scoreDiv.innerHTML = `
+                ${fixture.scoreA} - ${fixture.scoreB}
+                ${fixture.penalties ? `<small>(${fixture.penaltyA}-${fixture.penaltyB} Pens)</small>` : ''}
+            `;
+            fixtureDiv.replaceChild(scoreDiv, actionsDiv);
+        }
+    }
+}
+
+// Close modal when clicking outside
+document.getElementById('resultModal').addEventListener('click', (e) => {
+    if (e.target.id === 'resultModal') {
+        closeResultModal();
+    }
+});
+
+// Handle form submission with Enter key
+document.getElementById('resultForm').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        submitResult();
+    }
+});
+</script>
+
+</body>
+</html>

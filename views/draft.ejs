@@ -1,0 +1,157 @@
+<%- include('partials/header') %>
+
+<main class="container">
+    <% if (!draftComplete) { %>
+        <div class="current-player">
+            <h2>⚽ <%= currentPlayer %>, choose your club!</h2>
+            <p>Click on a case to reveal and select your team</p>
+        </div>
+
+        <div class="draft-grid">
+            <% teams.forEach((team, index) => { %>
+                <div class="draft-card" onclick="pickTeam(<%= index %>)" id="card-<%= index %>">
+                    <div class="draft-card-content">
+                        <div class="draft-card-number"><%= index + 1 %></div>
+                    </div>
+                </div>
+            <% }); %>
+        </div>
+    <% } %>
+
+    <% if (Object.keys(assignments).length > 0) { %>
+        <div class="assignments">
+            <h3 class="mb-2">Team Assignments</h3>
+            <% Object.entries(assignments).forEach(([player, team]) => { %>
+                <div class="assignment-item">
+                    <img class="assignment-logo" src="/logos/<%= team.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') %>.png" 
+                         alt="<%= team %>" onerror="this.src='/logos/default.png'">
+                    <span><strong><%= player %></strong> → <%= team %></span>
+                </div>
+            <% }); %>
+        </div>
+    <% } %>
+
+    <% if (draftComplete) { %>
+        <div class="text-center mt-3">
+            <form action="/start-tournament" method="POST">
+                <button type="submit" class="btn">🏆 Start Tournament</button>
+            </form>
+        </div>
+    <% } %>
+</main>
+
+<!-- Shuffling overlay will be dynamically created -->
+
+<script>
+async function pickTeam(teamIndex) {
+    const card = document.getElementById(`card-${teamIndex}`);
+    if (card.classList.contains('revealed')) return;
+
+    try {
+        const response = await fetch('/pick-team', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ teamIndex })
+        });
+
+        const result = await response.json();
+        
+        if (result.success) {
+            // Reveal the card
+            const teamData = <%- JSON.stringify(teams) %>[teamIndex];
+            card.innerHTML = `
+                <div class="draft-card-content">
+                    <img class="team-logo" src="${teamData.logo}" alt="${teamData.name}" onerror="this.src='/logos/default.png'">
+                    <div class="team-name">${teamData.name}</div>
+                </div>
+            `;
+            card.classList.add('revealed');
+            
+            // Add to assignments list
+            const assignmentsDiv = document.querySelector('.assignments') || createAssignmentsDiv();
+            const assignmentItem = document.createElement('div');
+            assignmentItem.className = 'assignment-item';
+            assignmentItem.innerHTML = `
+                <img class="assignment-logo" src="${teamData.logo}" alt="${teamData.name}" onerror="this.src='/logos/default.png'">
+                <span><strong>${result.currentPlayer}</strong> → ${result.selectedTeam}</span>
+            `;
+            assignmentsDiv.appendChild(assignmentItem);
+
+            if (result.draftComplete) {
+                // Hide current player indicator and show start tournament button
+                document.querySelector('.current-player').style.display = 'none';
+                document.querySelector('.draft-grid').style.display = 'none';
+                
+                const startButton = document.createElement('div');
+                startButton.className = 'text-center mt-3';
+                startButton.innerHTML = `
+                    <form action="/start-tournament" method="POST">
+                        <button type="submit" class="btn">🏆 Start Tournament</button>
+                    </form>
+                `;
+                document.querySelector('main').appendChild(startButton);
+            } else {
+                // Show shuffling animation and then reload
+                showShufflingAnimation(() => {
+                    location.reload();
+                });
+            }
+        }
+    } catch (error) {
+        console.error('Error picking team:', error);
+    }
+}
+
+function createAssignmentsDiv() {
+    const assignmentsDiv = document.createElement('div');
+    assignmentsDiv.className = 'assignments';
+    assignmentsDiv.innerHTML = '<h3 class="mb-2">Team Assignments</h3>';
+    document.querySelector('main').appendChild(assignmentsDiv);
+    return assignmentsDiv;
+}
+
+function showShufflingAnimation(callback) {
+    // Create shuffling overlay
+    const overlay = document.createElement('div');
+    overlay.className = 'shuffling-overlay';
+    overlay.innerHTML = `
+        <div class="shuffling-message">
+            <div class="shuffle-spinner"></div>
+            <h3>Shuffling remaining teams...</h3>
+            <p>Get ready for the next player!</p>
+        </div>
+    `;
+    
+    document.body.appendChild(overlay);
+    
+    // Show overlay
+    setTimeout(() => {
+        overlay.classList.add('show');
+    }, 100);
+    
+    // Add shuffling animation to remaining cards
+    const remainingCards = document.querySelectorAll('.draft-card:not(.revealed)');
+    remainingCards.forEach((card, index) => {
+        setTimeout(() => {
+            card.classList.add('shuffling');
+            setTimeout(() => {
+                card.classList.remove('shuffling');
+            }, 300);
+        }, index * 100);
+    });
+    
+    // Hide overlay and execute callback after 3 seconds
+    setTimeout(() => {
+        overlay.classList.remove('show');
+        setTimeout(() => {
+            document.body.removeChild(overlay);
+            if (callback) callback();
+        }, 300);
+    }, 3000);
+}
+</script>
+
+</body>
+</html>
